@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Journal</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #171a21;
+      --muted: #9ca3af;
+      --text: #f4f4f5;
+      --accent: #60a5fa;
+      --green: #22c55e;
+      --red: #ef4444;
+      --border: #2a2f3a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #0f1115, #151821);
+      color: var(--text);
+      padding: 24px;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 34px; }
+    .sub { color: var(--muted); margin-bottom: 24px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: rgba(23, 26, 33, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 14px 35px rgba(0,0,0,.25);
+    }
+    label { display: block; margin: 12px 0 6px; color: var(--muted); font-size: 14px; }
+    input, textarea, select {
+      width: 100%;
+      background: #0f1218;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 15px;
+      outline: none;
+    }
+    textarea { min-height: 130px; resize: vertical; }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      cursor: pointer;
+      font-weight: 700;
+      color: #0b1220;
+      background: var(--accent);
+    }
+    button.secondary { background: #374151; color: var(--text); }
+    button.danger { background: var(--red); color: white; }
+    .entry {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #10131a;
+    }
+    .entry h3 { margin: 0 0 6px; }
+    .meta { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+    .profit { color: var(--green); font-weight: 800; }
+    .loss { color: var(--red); font-weight: 800; }
+    .pill {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #1f2937;
+      color: var(--muted);
+      font-size: 12px;
+      margin-right: 5px;
+      margin-top: 5px;
+    }
+    .grade-badge {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #172554;
+      color: #bfdbfe;
+      font-weight: 800;
+      font-size: 13px;
+      margin-left: 6px;
+    }
+    .empty { color: var(--muted); text-align: center; padding: 30px 0; }
+    .hint {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-top: 10px;
+    }
+    .dashboard {
+      margin-bottom: 18px;
+    }
+    canvas {
+      width: 100%;
+      height: 260px;
+      background: #10131a;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-top: 10px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 650px;
+      background: #10131a;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 700;
+      background: #121722;
+    }
+    tr:last-child td { border-bottom: none; }
+    .small-btn {
+      padding: 7px 9px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .stats.pnl-extra { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 700px) { .stats, .stats.pnl-extra { grid-template-columns: repeat(2, 1fr); } }
+    .stat {
+      background: #10131a;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .stat div:first-child { color: var(--muted); font-size: 12px; }
+    .stat div:last-child { font-size: 20px; font-weight: 800; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Trading Journal</h1>
+    <div class="sub">Drop your raw thought process in here after each trade/day. Keep the pattern visible.</div>
+
+    <div class="stats">
+      <div class="stat"><div>Total P&L</div><div id="totalPnl">$0</div></div>
+      <div class="stat"><div>Entries</div><div id="entryCount">0</div></div>
+      <div class="stat"><div>Win rate</div><div id="winRate">0%</div></div>
+      <div class="stat"><div>Profit factor</div><div id="profitFactor">0.00</div></div>
+    </div>
+
+    <div class="stats pnl-extra">
+      <div class="stat"><div>Average win</div><div id="avgWin">$0</div></div>
+      <div class="stat"><div>Average loss</div><div id="avgLoss">$0</div></div>
+      <div class="stat"><div>Biggest win</div><div id="biggestWin">$0</div></div>
+      <div class="stat"><div>Biggest loss</div><div id="biggestLoss">$0</div></div>
+    </div>
+
+    <div class="card dashboard">
+      <h2>P&L Dashboard</h2>
+      <canvas id="equityCanvas" width="1000" height="300"></canvas>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Market</th>
+              <th>Setup</th>
+              <th>Grade</th>
+              <th>P&L</th>
+              <th>Running total</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="pnlRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>New Entry</h2>
+
+        <div class="row">
+          <div>
+            <label>Date</label>
+            <input id="date" type="date" />
+          </div>
+          <div>
+            <label>Market</label>
+            <input id="market" placeholder="NAS100 / ES / Gold" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Result P&L</label>
+            <input id="pnl" type="number" placeholder="900 or -250" />
+          </div>
+          <div>
+            <label>Type</label>
+            <select id="type">
+              <option>Trade</option>
+              <option>Daily Review</option>
+              <option>Weekly Review</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Risk taken</label>
+            <input id="risk" type="number" placeholder="250 / 500 etc." />
+          </div>
+          <div>
+            <label>R multiple</label>
+            <input id="rMultiple" type="number" step="0.1" placeholder="3.0 / -1.0 etc." />
+          </div>
+        </div>
+
+        <label>Setup / Model</label>
+        <input id="setup" placeholder="HTF FVG tap, liquidity sweep, 3m OB, etc." />
+
+        <label>What happened?</label>
+        <textarea id="summary" placeholder="Explain it how you’d message ChatGPT. Example: found setup at 10am, waited for HTF FVG tap at 3:30pm, entered early first and lost 250, second entry worked..."></textarea>
+
+        <label>Thought process / emotions</label>
+        <textarea id="psychology" placeholder="Drawdown pressure, greed, patience, FOMO, confidence, etc."></textarea>
+
+        <label>Main lesson</label>
+        <textarea id="lesson" placeholder="Example: wait for price to tap the level before adding size."></textarea>
+
+        <div class="row">
+          <div>
+            <label>Session Grade</label>
+            <select id="grade">
+              <option value="">Select grade</option>
+              <option>A+</option>
+              <option>A</option>
+              <option>A-</option>
+              <option>B+</option>
+              <option>B</option>
+              <option>B-</option>
+              <option>C+</option>
+              <option>C</option>
+              <option>D</option>
+              <option>F</option>
+            </select>
+          </div>
+          <div>
+            <label>Grade Reason</label>
+            <input id="gradeReason" placeholder="Example: Correct bias but early entry cost money." />
+          </div>
+        </div>
+
+        <label>Action For Next Session</label>
+        <textarea id="nextAction" placeholder="One clear action for next session..."></textarea>
+
+        <div class="btns">
+          <button onclick="saveEntry()">Save entry</button>
+          <button class="secondary" onclick="clearForm()">Clear</button>
+          <button class="secondary" onclick="exportEntries()">Export JSON</button>
+          <button class="danger" onclick="clearAll()">Clear all</button>
+        </div>
+
+        <div id="saveStatus" class="hint"></div>
+
+        <div class="hint">
+          Tip: you can still send me your raw notes first. I’ll clean them into a polished journal entry, then you paste the final version here.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Saved Entries</h2>
+        <div id="entries"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = "trading_journal_entries_v1";
+    let entries = [];
+    try {
+      entries = JSON.parse(localStorage.getItem(KEY) || "[]");
+    } catch (err) {
+      entries = [];
+    }
+
+    if (document.getElementById("date")) {
+      document.getElementById("date").valueAsDate = new Date();
+    }
+
+    function money(n) {
+      const sign = n < 0 ? "-" : "";
+      return sign + "$" + Math.abs(Number(n || 0)).toLocaleString();
+    }
+
+    function setStatus(message, type = "info") {
+      const el = document.getElementById("saveStatus");
+      if (!el) return;
+      el.textContent = message;
+      el.style.color = type === "error" ? "#ef4444" : type === "success" ? "#22c55e" : "#9ca3af";
+    }
+
+    function safeSetEntries() {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(entries));
+        return true;
+      } catch (err) {
+        console.error(err);
+        setStatus("Could not save in this view. Open the file in Safari/Chrome, not Files preview, then try again.", "error");
+        return false;
+      }
+    }
+
+    function saveEntry() {
+      const entry = {
+        id: Date.now(),
+        date: document.getElementById("date").value,
+        market: document.getElementById("market").value.trim(),
+        pnl: Number(document.getElementById("pnl").value || 0),
+        type: document.getElementById("type").value,
+        risk: Number(document.getElementById("risk").value || 0),
+        rMultiple: Number(document.getElementById("rMultiple").value || 0),
+        setup: document.getElementById("setup").value.trim(),
+        summary: document.getElementById("summary").value.trim(),
+        psychology: document.getElementById("psychology").value.trim(),
+        lesson: document.getElementById("lesson").value.trim(),
+        grade: document.getElementById("grade").value,
+        gradeReason: document.getElementById("gradeReason").value.trim(),
+        nextAction: document.getElementById("nextAction").value.trim()
+      };
+
+      if (!entry.summary && !entry.lesson && !entry.setup) {
+        setStatus("Add at least the setup, what happened, or the lesson before saving.", "error");
+        alert("Add at least the setup, what happened, or the lesson.");
+        return;
+      }
+
+      entries.unshift(entry);
+      if (!safeSetEntries()) return;
+      clearForm(false);
+      setStatus("Entry saved successfully.", "success");
+      render();
+    }
+
+    function clearForm(resetDate = true) {
+      ["market", "pnl", "risk", "rMultiple", "setup", "summary", "psychology", "lesson", "gradeReason", "nextAction"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      document.getElementById("type").value = "Trade";
+      if (document.getElementById("grade")) document.getElementById("grade").value = "";
+      if (resetDate) document.getElementById("date").valueAsDate = new Date();
+    }
+
+    function deleteEntry(id) {
+      entries = entries.filter(e => e.id !== id);
+      if (!safeSetEntries()) return;
+      setStatus("Entry deleted.", "success");
+      render();
+    }
+
+    function clearAll() {
+      if (!confirm("Clear all journal entries from this browser?")) return;
+      entries = [];
+      if (!safeSetEntries()) return;
+      setStatus("All entries cleared.", "success");
+      render();
+    }
+
+    function exportEntries() {
+      const blob = new Blob([JSON.stringify(entries, null, 2)], {type: "application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "trading-journal-export.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function render() {
+      const total = entries.reduce((s, e) => s + Number(e.pnl || 0), 0);
+      const winsArr = entries.filter(e => Number(e.pnl) > 0).map(e => Number(e.pnl));
+      const lossesArr = entries.filter(e => Number(e.pnl) < 0).map(e => Number(e.pnl));
+      const grossProfit = winsArr.reduce((s, n) => s + n, 0);
+      const grossLoss = Math.abs(lossesArr.reduce((s, n) => s + n, 0));
+      const winRate = entries.length ? Math.round((winsArr.length / entries.length) * 100) : 0;
+      const profitFactor = grossLoss > 0 ? (grossProfit / grossLoss).toFixed(2) : (grossProfit > 0 ? "∞" : "0.00");
+      const avgWin = winsArr.length ? grossProfit / winsArr.length : 0;
+      const avgLoss = lossesArr.length ? lossesArr.reduce((s, n) => s + n, 0) / lossesArr.length : 0;
+      const biggestWin = winsArr.length ? Math.max(...winsArr) : 0;
+      const biggestLoss = lossesArr.length ? Math.min(...lossesArr) : 0;
+
+      document.getElementById("totalPnl").textContent = money(total);
+      document.getElementById("totalPnl").className = total >= 0 ? "profit" : "loss";
+      document.getElementById("entryCount").textContent = entries.length;
+      document.getElementById("winRate").textContent = winRate + "%";
+      document.getElementById("profitFactor").textContent = profitFactor;
+      document.getElementById("avgWin").textContent = money(avgWin);
+      document.getElementById("avgLoss").textContent = money(avgLoss);
+      document.getElementById("biggestWin").textContent = money(biggestWin);
+      document.getElementById("biggestLoss").textContent = money(biggestLoss);
+
+      renderEquityCurve();
+      renderPnlTable();
+
+      const box = document.getElementById("entries");
+      if (!entries.length) {
+        box.innerHTML = '<div class="empty">No entries saved yet.</div>';
+        return;
+      }
+
+      box.innerHTML = entries.map(e => `
+        <div class="entry">
+          <h3>${e.date || "No date"} — ${e.market || "Market"} <span class="${e.pnl >= 0 ? "profit" : "loss"}">${money(e.pnl)}</span></h3>
+          <div class="meta">${e.type || "Trade"} ${e.setup ? "• " + escapeHtml(e.setup) : ""}</div>
+          <span class="pill">Risk: ${money(e.risk || 0)}</span>
+          <span class="pill">R: ${Number(e.rMultiple || 0).toFixed(1)}</span>
+          ${e.grade ? `<span class="grade-badge">Grade: ${escapeHtml(e.grade)}</span>` : ""}
+          ${e.summary ? `<p><strong>What happened:</strong><br>${escapeHtml(e.summary).replace(/\n/g, "<br>")}</p>` : ""}
+          ${e.psychology ? `<p><strong>Psychology:</strong><br>${escapeHtml(e.psychology).replace(/\n/g, "<br>")}</p>` : ""}
+          ${e.lesson ? `<p><strong>Lesson:</strong><br>${escapeHtml(e.lesson).replace(/\n/g, "<br>")}</p>` : ""}
+          ${e.gradeReason ? `<p><strong>Grade Reason:</strong><br>${escapeHtml(e.gradeReason).replace(/\n/g, "<br>")}</p>` : ""}
+          ${e.nextAction ? `<p><strong>Action For Next Session:</strong><br>${escapeHtml(e.nextAction).replace(/\n/g, "<br>")}</p>` : ""}
+          <button class="secondary" onclick="deleteEntry(${e.id})">Delete</button>
+        </div>
+      `).join("");
+    }
+
+    function sortedOldestFirst() {
+      return [...entries].sort((a, b) => {
+        const ad = a.date || "";
+        const bd = b.date || "";
+        if (ad === bd) return a.id - b.id;
+        return ad.localeCompare(bd);
+      });
+    }
+
+    function renderPnlTable() {
+      const rows = document.getElementById("pnlRows");
+      const ordered = sortedOldestFirst();
+      let running = 0;
+      const mapped = ordered.map(e => {
+        running += Number(e.pnl || 0);
+        return { ...e, running };
+      }).reverse();
+
+      if (!mapped.length) {
+        rows.innerHTML = '<tr><td colspan="7" class="empty">No P&L data yet.</td></tr>';
+        return;
+      }
+
+      rows.innerHTML = mapped.map(e => `
+        <tr>
+          <td>${e.date || "-"}</td>
+          <td>${escapeHtml(e.market || "-")}</td>
+          <td>${escapeHtml(e.setup || "-")}</td>
+          <td>${escapeHtml(e.grade || "-")}</td>
+          <td class="${e.pnl >= 0 ? "profit" : "loss"}">${money(e.pnl)}</td>
+          <td class="${e.running >= 0 ? "profit" : "loss"}">${money(e.running)}</td>
+          <td><button class="secondary small-btn" onclick="deleteEntry(${e.id})">Delete</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderEquityCurve() {
+      const canvas = document.getElementById("equityCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const width = canvas.width;
+      const height = canvas.height;
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.fillStyle = "#10131a";
+      ctx.fillRect(0, 0, width, height);
+
+      const ordered = sortedOldestFirst();
+      let running = 0;
+      const points = [{ label: "Start", value: 0 }];
+      ordered.forEach(e => {
+        running += Number(e.pnl || 0);
+        points.push({ label: e.date || "", value: running });
+      });
+
+      ctx.strokeStyle = "#2a2f3a";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = 30 + i * ((height - 60) / 4);
+        ctx.beginPath();
+        ctx.moveTo(45, y);
+        ctx.lineTo(width - 20, y);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = "13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+
+      if (points.length < 2) {
+        ctx.fillText("Save entries to build your equity curve.", 45, height / 2);
+        return;
+      }
+
+      const values = points.map(p => p.value);
+      let min = Math.min(...values);
+      let max = Math.max(...values);
+      if (min === max) { min -= 100; max += 100; }
+      const pad = (max - min) * 0.15;
+      min -= pad;
+      max += pad;
+
+      function x(i) {
+        return 45 + (i / (points.length - 1)) * (width - 70);
+      }
+      function y(v) {
+        return height - 35 - ((v - min) / (max - min)) * (height - 70);
+      }
+
+      // zero line
+      if (min < 0 && max > 0) {
+        ctx.strokeStyle = "#374151";
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(45, y(0));
+        ctx.lineTo(width - 20, y(0));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.strokeStyle = "#60a5fa";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      points.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(x(i), y(p.value));
+        else ctx.lineTo(x(i), y(p.value));
+      });
+      ctx.stroke();
+
+      points.forEach((p, i) => {
+        ctx.fillStyle = p.value >= 0 ? "#22c55e" : "#ef4444";
+        ctx.beginPath();
+        ctx.arc(x(i), y(p.value), 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = "#9ca3af";
+      ctx.fillText("Equity curve", 45, 22);
+      ctx.fillText(money(max), 45, 45);
+      ctx.fillText(money(min), 45, height - 15);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[m]));
+    }
+
+    render();
+  </script>
+</body>
+</html>
